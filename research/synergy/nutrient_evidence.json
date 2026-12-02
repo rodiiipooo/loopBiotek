@@ -1,0 +1,84 @@
+{
+  "planning_only": true,
+  "production_defaults_authorized": false,
+  "parameters": [
+    {
+      "id": "bsf_moisture_low",
+      "value": 0.76,
+      "unit": "fraction wet mass",
+      "source": "https://doi.org/10.1016/j.scitotenv.2020.138968",
+      "context": "paired treatment; survival .972, VS conversion .334",
+      "status": "prior_research_summary_pending_primary_table_check"
+    },
+    {
+      "id": "bsf_moisture_high",
+      "value": 0.975,
+      "unit": "fraction wet mass",
+      "source": "https://doi.org/10.1016/j.scitotenv.2020.138968",
+      "context": "paired treatment; survival .193, VS conversion .175",
+      "status": "prior_research_summary_pending_primary_table_check"
+    },
+    {
+      "id": "sms_inclusion_trial",
+      "value": 0.2,
+      "unit": "diet fraction; confirm basis",
+      "source": "https://doi.org/10.1186/s13568-024-01802-4",
+      "context": "specific mushroom substrate and density; not universal",
+      "status": "prior_research_summary_pending_primary_table_check"
+    },
+    {
+      "id": "sms_inclusion_trial_2",
+      "value": 0.15,
+      "unit": "diet fraction; confirm basis",
+      "source": "https://doi.org/10.7717/peerj.19590",
+      "context": "vegetable residue blend",
+      "status": "prior_research_summary_pending_primary_table_check"
+    },
+    {
+      "id": "quail_layer_bsf_trial",
+      "value": 0.1,
+      "unit": "diet mass fraction",
+      "source": "https://www.mdpi.com/2076-2615/9/3/115",
+      "context": "defatted meal; also .15 treatment",
+      "status": "prior_research_summary_pending_primary_table_check"
+    },
+    {
+      "id": "barley_fodder_dm",
+      "value": 0.105,
+      "unit": "fraction fresh mass",
+      "source": "https://doi.org/10.3390/ani15243544",
+      "context": "review mean; SD .028; ruminant evidence",
+      "status": "prior_research_summary_pending_primary_table_check"
+    },
+    {
+      "id": "frass_n_availability",
+      "value": null,
+      "unit": "fraction total N",
+      "source": "https://doi.org/10.3389/fsufs.2021.714596",
+      "context": "extract time-specific treatment data; soil only",
+      "status": "prior_research_summary_pending_primary_table_check"
+    },
+    {
+      "id": "fish_sludge_recovery",
+      "value": null,
+      "unit": "nutrient-specific fraction",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/39724672/",
+      "context": "do not equate dissolved nutrient speciation with recovery",
+      "status": "prior_research_summary_pending_primary_table_check"
+    },
+    {
+      "id": "duckweed_inclusion",
+      "value": null,
+      "unit": "diet fraction",
+      "source": "https://doi.org/10.1111/raq.12892",
+      "context": "species-specific extraction needed",
+      "status": "prior_research_summary_pending_primary_table_check"
+    }
+  ],
+  "additional_sources": [
+    "https://doi.org/10.1371/journal.pone.0206097",
+    "https://doi.org/10.1016/j.jclepro.2018.10.017",
+    "https://doi.org/10.1038/s41598-020-61765-x",
+    "https://www.eawag.ch/en/department/sandec/projects/mswm/practical-knowhow-on-black-soldier-fly-bsf-biowaste-processing/"
+  ]
+}
