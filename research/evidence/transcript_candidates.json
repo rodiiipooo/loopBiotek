@@ -1,0 +1,42 @@
+{
+  "status": "partial extraction; planning only; not approved defaults",
+  "observations": [
+    {
+      "source": "Growing Fodder in an Indoor Hydroponic Farm.txt",
+      "lines": "16,40–52,103–106",
+      "values": {
+        "seed_lb_per_day": 130,
+        "fresh_fodder_lb_per_day": 850,
+        "cycle_days": 7
+      },
+      "derived": {
+        "fresh_mass_ratio": 6.538461538461538
+      },
+      "target": "PR18 fodder alternative configuration; Module 5",
+      "qualification": "dry matter and seed closure unknown; not interchangeable with vendor equipment"
+    },
+    {
+      "source": "Mealworm Farming Complete Start to Finish Tutorial.txt",
+      "lines": "650–659",
+      "values": {
+        "live_harvest_kg_range": [
+          1.8,
+          1.9
+        ],
+        "collected_frass_kg": 11.63
+      },
+      "target": "PR15 candidate mealworm node; nutrient_network batch inputs",
+      "qualification": "single reported harvest; frass includes residual substrate; no annualization or nutrient composition inferred"
+    }
+  ],
+  "next_sources": [
+    "commercial mealworm tray and climate observations",
+    "mushroom culture and substrate workflow",
+    "quail laying and feed observations",
+    "vertical crop configurations",
+    "BSFL collection methods",
+    "solar thermal and PV observations",
+    "algae processing limitations"
+  ],
+  "production_defaults_authorized": false
+}
