@@ -160,3 +160,67 @@ def expansion_budget(cash_path, reserve, reinvestment):
     if not cash_path: raise ValueError("cash forecast required")
     if any(not isfinite(v) for v in cash_path): raise ValueError("finite cash path required")
     return frac(reinvestment)*max(0,min(cash_path)-nn(reserve))
+
+
+def small_lot_displacement(capacity, bulk_heads, lot_heads, lot_contribution, demand_scenarios):
+    """Expected foregone contribution in a single date/grade bucket.
+
+    capacity is uncommitted harvest after breeding/growth reserves.
+    demand_scenarios contains (probability, requested small-lot count).
+    Contribution is incremental net PV per fulfilled alternative lot, not gross
+    revenue. This proxy excludes future breeding value and replenishment;
+    use the paired full-book optimizer when available, not both together.
+    """
+    cap, bulk, lot = count(capacity), count(bulk_heads), count(lot_heads)
+    nn(lot_contribution)
+    if not lot or not bulk or bulk > cap:
+        raise ValueError("positive lots and biologically feasible bulk required")
+    if not demand_scenarios or abs(sum(frac(w) for w, _ in demand_scenarios)-1)>1e-9:
+        raise ValueError("demand scenario probabilities must sum to one")
+    before = cap//lot
+    after = (cap-bulk)//lot
+    lost = sum(w*(min(before,count(d))-min(after,count(d)))
+               for w,d in demand_scenarios)
+    return {"expected_displaced_lots":lost,
+            "opportunity_cost_pv":lost*lot_contribution}
+
+def bulk_price_screen(incremental_cost_pv, alternative_value_before,
+                      alternative_value_after, payment_pv_factor,
+                      financial_price_floor, ceiling, biological_feasible,
+                      evidence_approved, reference_unit_price=None, heads=None):
+    """Conservative quote floor with opportunity cost, in dollars per package.
+
+    Alternative values are optimized net PV of other feasible sales and
+    non-double-counted terminal biological assets, conditional on existing
+    commitments, with/without candidate allocation. Exclude candidate receipts
+    AND direct incremental candidate costs from alternative_value_after.
+    Include these costs exactly once in incremental_cost_pv. Both values must
+    use the same scenario weights, horizon, discount rate and demand model.
+    Do not add small_lot_displacement to a paired value difference.
+    financial_price_floor includes independent margin, liquidity and return
+    screens (in the same price units). payment_pv_factor is expected discounted
+    collections per dollar of quoted total package price; not gross revenue.
+    """
+    nn(incremental_cost_pv); nn(financial_price_floor)
+    if not all(isfinite(v) for v in (alternative_value_before, alternative_value_after)):
+        raise ValueError("finite alternative values required")
+    if nn(payment_pv_factor)<=0:
+        raise ValueError("positive payment PV factor required")
+    if ceiling is not None: nn(ceiling)
+    oc=max(0,alternative_value_before-alternative_value_after)
+    floor_raw=max(financial_price_floor,(incremental_cost_pv+oc)/payment_pv_factor)
+    # Round the required floor UP to the cent (avoid accepting below the floor).
+    from decimal import ROUND_CEILING
+    floor_usd=float(Decimal(str(floor_raw)).quantize(Decimal(".01"),rounding=ROUND_CEILING))
+    status=("hold_biology" if biological_feasible is not True else
+            "hold_evidence" if evidence_approved is not True or ceiling is None else
+            "split_defer_or_decline" if floor_usd>ceiling else "price_interval_exists")
+    max_discount=None
+    if reference_unit_price is not None and heads is not None:
+        if nn(reference_unit_price)<=0 or count(heads)<=0:
+            raise ValueError("positive reference unit price and quantity required")
+        max_discount=1-floor_usd/(heads*reference_unit_price)
+    return {"opportunity_cost_pv":oc,"minimum_package_price":floor_usd,
+            "competitive_ceiling":ceiling,"maximum_discount_vs_reference":max_discount,
+            "price_gap":None if ceiling is None else max(0,floor_usd-ceiling),
+            "status":status,"live_order_authorized":False}
