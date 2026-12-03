@@ -207,3 +207,7 @@ That checks: sellable heads fall as `g` rises; an order bigger than surplus is r
 - Sell the median herd. Firm room stays the 0.9 surplus stand-in for P10.
 - Treat worms, crickets, greens, algae, or fish margins as locked. Only quail and worms have a cost tag here, and both tags are assumptions. Algae and plant rations have no default.
 - Replace `research/synergy/circular_buffers.py`, `research/ops-dashboard/delivery.py`, or the spend order in `biology/CASCADE.md`. This module calls the first two and leaves the third alone.
+
+## Mealworm subscription research extension
+
+The legacy `worms` model is earthworm-based. Do not use its doubling time or breeder floors for Tenebrio molitor. See [mealworm evidence and subscription reconciliation](../evidence/MEALWORM_SUBSCRIPTION_RESEARCH.md) and `mealworm_controls.py` for species-specific, planning-only measurement, grade pricing, nutrient accounting, financial screens and dated residual-capacity utilities. Run `python3 research/ops-dashboard/test_mealworm_controls.py` from the repository root. The utility module requires externally validated harvest flows and approved comparable offers; it does not replace `accept_order`, authorize a quote or commit reservations. Full age-structured stochastic forecasting, calibration and transaction integration remain pending.
