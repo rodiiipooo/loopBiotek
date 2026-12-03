@@ -45,5 +45,21 @@ class TestControls(unittest.TestCase):
         self.assertFalse(m.residual_capacity(f,e,{(60,"large"):10})["feasible"])
         self.assertFalse(m.residual_capacity(f,{(60,"small"):601},{(30,"small"):1})["feasible"])
 
+
+    def test_bulk_opportunity(self):
+        # Forty alternative lots at $7.24 contribution, full-capacity bulk.
+        d=m.small_lot_displacement(10000,10000,250,7.24,[(.5,40),(.5,0)])
+        self.assertEqual(d["expected_displaced_lots"],20)
+        self.assertAlmostEqual(d["opportunity_cost_pv"],144.8)
+        # If alternative demand fits residual capacity, no displacement.
+        self.assertEqual(m.small_lot_displacement(10000,1000,250,7.24,[(1,10)])["opportunity_cost_pv"],0)
+        a=m.bulk_price_screen(41.5,144.8,0,1,41.5,44.99,True,True,.03896,10000)
+        self.assertEqual(a["minimum_package_price"],186.30)
+        self.assertEqual(a["status"],"split_defer_or_decline")
+        self.assertEqual(m.bulk_price_screen(10,5,5,1,12,20,False,True)["status"],"hold_biology")
+        self.assertEqual(m.bulk_price_screen(10,5,5,1,12,20,True,False)["status"],"hold_evidence")
+        self.assertEqual(m.bulk_price_screen(10,5,5,1,12,20,True,True)["status"],"price_interval_exists")
+        self.assertFalse(a["live_order_authorized"])
+
 if __name__=="__main__":
     unittest.main()
