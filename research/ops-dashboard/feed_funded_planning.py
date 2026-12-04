@@ -427,3 +427,59 @@ def minimum_commitment(lead, steps):
         if day<=lead:
             result=qty
     return result
+
+
+def evaluate_prepaid_commission(order, scenarios, costs, prepaid_cents,
+                                willingness_cap, annual_return, minimum_margin,
+                                available_cash, reserve, targets, horizon,
+                                recovery_days, retained_cents, retained_bps,
+                                refund_reserve_cents, opportunity_pv=0.,
+                                advance_min=40., minimum_volume=0,
+                                evidence_approved=False):
+    """Compose the mealworm quote screen with the new hard commission gate.
+
+    Only fully prepaid orders; supplied amount must match the approved quote.
+    Scenarios supply both evaluate_plan fields and growth_commission fields.
+    Every scenario must share the same existing delivery ledger and include
+    at least the quoted dated costs (integer cents), with stress costs extra.
+    Monetary costs in the legacy quote screen are dollars; new gate uses cents.
+    No live quote, order, or commission is authorized here.
+    """
+    from decimal import Decimal, ROUND_CEILING
+    from growth_commission import Order as CommissionOrder, commission_gate, uint
+
+    uint(prepaid_cents)
+    if not scenarios:
+        raise ValueError("scenario forecasts required")
+    costs = list(costs)
+    base = defaultdict(Decimal)
+    for day, amount in costs:
+        base[integer(day)] += Decimal(str(nn(amount)))
+    existing = scenarios[0]["existing"]
+    for s in scenarios:
+        if s["existing"] != existing:
+            raise ValueError("existing delivery ledger must be identical across scenarios")
+        for day, amount in base.items():
+            quoted_cents = int((amount*100).to_integral_value(rounding=ROUND_CEILING))
+            if s["incremental_costs"].get(day, -1) < quoted_cents:
+                raise ValueError("scenario must fund at least the dated quoted costs")
+    quote = evaluate_plan(
+        order, scenarios, [0], [1.], costs, prepaid_cents/100,
+        willingness_cap, annual_return, minimum_margin, available_cash, reserve,
+        opportunity_pv=opportunity_pv, advance_min=advance_min,
+        minimum_volume=minimum_volume, reliability_target=1.,
+        evidence_approved=evidence_approved)
+    upstream_floor = (round(quote["floor"]["price"]*100)
+                      if quote["floor"] is not None else prepaid_cents)
+    result = commission_gate(
+        CommissionOrder(order.grade, order.quantity, order.count,
+                        order.lead, order.gap, prepaid_cents),
+        existing, targets, scenarios, horizon, recovery_days,
+        retained_cents, max(retained_bps, int((Decimal(str(minimum_margin))*10000)
+                                               .to_integral_value(rounding=ROUND_CEILING))),
+        refund_reserve_cents, upstream_floor,
+        evidence_approved=evidence_approved,
+        plan_approved=quote["planning_pass"] and
+                      quote["price"] is not None and
+                      round(quote["price"]*100)==prepaid_cents)
+    return dict(quote=quote, commission=result)
