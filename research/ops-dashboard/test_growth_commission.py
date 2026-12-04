@@ -81,5 +81,24 @@ class GateTests(unittest.TestCase):
             self.run_gate(recovery_days=3)
 
 
+    def test_mealworm_quote_adapter(self):
+        from feed_funded_planning import Order as MealwormOrder, evaluate_prepaid_commission
+        self.s.update(existing=self.existing, weight=1., baseline_feasible=True,
+                      breeder_growth_ok=True, feed={"feasible":True},
+                      crop_feasible=True, ration_feasible=True, cash_stress_ok=True)
+        def quote():
+            return evaluate_prepaid_commission(
+                MealwormOrder(100,3,2,2,"mealworm:large"), [self.s],
+                [(d,50.) for d in self.days], 100000, 1100., 0., .1,
+                0., 0., self.targets, 9, 2, 10000, 1000, 5000,
+                evidence_approved=True)
+        self.assertEqual(quote()["commission"]["maximum_commission_cents"],35000)
+        self.s["stock"][9]["breeders"]=100
+        self.assertFalse(quote()["commission"]["planning_pass"])
+        self.s["incremental_costs"][0]=4999
+        with self.assertRaises(ValueError):
+            quote()
+
+
 if __name__=="__main__":
     unittest.main()
