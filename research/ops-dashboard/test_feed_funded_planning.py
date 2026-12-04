@@ -2,7 +2,8 @@ import unittest
 from feed_funded_planning import (
     Order, Crop, reference_price, target_price, growth_requirement,
     procurement, corrective_options, feed_demand, crop_schedule, feed_balance,
-    minimum_crop_modules, price_floor, evaluate_plan,
+    minimum_crop_modules, price_floor, evaluate_plan, ration_screen, independence,
+    choose_plan, minimum_commitment,
 )
 
 
@@ -82,7 +83,7 @@ class FeedFundedPlanningTests(unittest.TestCase):
         order=Order(250,2,180,5,"medium")
         s=dict(weight=1.,baseline_feasible=True,breeder_growth_ok=True,
                released={(180,"medium"):250,(185,"medium"):250},
-               existing={},feed={"feasible":True},crop_feasible=True,cash_stress_ok=True)
+               existing={},feed={"feasible":True},crop_feasible=True,ration_feasible=True,cash_stress_ok=True)
         kw=dict(order=order,scenarios=[s],payment_days=[0],weights=[1],
                 costs=[(0,40)],target=60,annual_return=.2,minimum_margin=.25,
                 available_cash=0,reserve=0,evidence_approved=True)
@@ -92,6 +93,35 @@ class FeedFundedPlanningTests(unittest.TestCase):
         self.assertFalse(evaluate_plan(willingness_cap=None,**kw)["planning_pass"])
         s["released"][185,"medium"]=249
         self.assertFalse(evaluate_plan(willingness_cap=70,**kw)["planning_pass"])
+
+
+    def test_diet_and_independence(self):
+        composition={"greens":{"dry_fraction":.1,"nutrients":{"protein":.2}},
+                     "bran":{"dry_fraction":.9,"nutrients":{"protein":.15}}}
+        x=ration_screen({"greens":1,"bran":1},composition,{"protein":.15},{},
+                        {"greens":.2},["greens","bran"])
+        self.assertTrue(x["feasible"])
+        self.assertFalse(ration_screen({"greens":1},composition,{"protein":.15},{},
+                                       {},["greens"])["feasible"])
+        self.assertAlmostEqual(independence({"greens":1},{"bran":1},
+                                            {"greens":.1,"bran":.9})["internal_dm_fraction"],.1)
+
+    def test_commitment_tiers(self):
+        self.assertEqual(minimum_commitment(89,{0:250,30:1500,90:4500}),1500)
+        with self.assertRaises(ValueError):
+            minimum_commitment(60,{0:100,30:50})
+
+    def test_advance_independent_of_owner_cash(self):
+        x=price_floor([0,30],[.5,.5],[(0,60)],.2,.25,available_cash=100)
+        self.assertEqual(x["advance"],120)
+        self.assertEqual(x["price"],120)
+
+    def test_rank_only_feasible_funded_plans(self):
+        a=dict(evaluation={"planning_pass":True,"finance":{"npv":10}},
+               incremental_capex=20,opportunity_pv=2)
+        b=dict(evaluation={"planning_pass":True,"finance":{"npv":100}},
+               incremental_capex=200,opportunity_pv=0)
+        self.assertEqual(choose_plan([a,b],50)["economic_npv"],8)
 
 
 if __name__=="__main__":
