@@ -5,9 +5,9 @@ seed counts and live larval counts are separate. All cohort forecasts and
 scenario weights are supplied by the caller, not fabricated from doubling.
 """
 from dataclasses import dataclass
-from math import ceil, floor, isfinite, log
+from math import ceil, floor, isfinite
 from collections import defaultdict
-from mealworm_controls import contract_screen, residual_capacity, expansion_budget
+from mealworm_controls import contract_screen, residual_capacity
 
 
 def nn(x):
@@ -340,3 +340,69 @@ def evaluate_plan(order, scenarios, payment_days, weights, costs, target,
     return dict(planning_pass=not reasons,reasons=reasons,price=price,floor=pf,
                 conditional_reliability=reliability,finance=finance,
                 live_order_authorized=False,spend_authorized=False)
+
+
+def ration_screen(ingredient_kg, composition, minimum, maximum, max_dm_share,
+                  approved_ingredients):
+    """Check an explicit diet, not a formulation optimizer.
+    Composition: ingredient -> {"dry_fraction": x, "nutrients": {name:
+    kg available nutrient/kg DM}}. Energy can be tracked with its own
+    consistent units; nutrient-specific availability must be provided.
+    Limits concern absolute nutrient quantities over the ration period.
+    Missing composition or eligibility raises, not zero-fills.
+    """
+    if not set(ingredient_kg).issubset(set(approved_ingredients)):
+        raise ValueError("unapproved ingredient")
+    nutrients=set(minimum)|set(maximum)
+    totals={k:0. for k in nutrients}; dry={}
+    for ing,kg in ingredient_kg.items():
+        c=composition[ing]
+        dry[ing]=nn(kg)*fraction(c["dry_fraction"])
+        for k in nutrients:
+            totals[k]+=dry[ing]*nn(c["nutrients"][k])
+    dm=sum(dry.values())
+    errors=[]
+    for k,v in minimum.items():
+        if totals[k]+1e-9<nn(v): errors.append(("minimum",k))
+    for k,v in maximum.items():
+        if totals[k]>nn(v)+1e-9: errors.append(("maximum",k))
+    for ing,cap in max_dm_share.items():
+        fraction(cap)
+        if dry.get(ing,0)>cap*dm+1e-9: errors.append(("inclusion",ing))
+    return dict(feasible=not errors, errors=errors, dm_kg=dm, nutrient_totals=totals)
+
+
+def independence(internal_used, external_used, dry_fraction):
+    """Actual consumed ingredient flows, not harvested wet weight or stock.
+    Report ingredient-specific as-fed ratios AND aggregate DM ratio.
+    Feed grown from purchased seed is still dependent on external seed;
+    seed, nutrient, water and energy dependence must be reported separately.
+    """
+    keys=set(internal_used)|set(external_used)
+    by_ingredient={}; internal_dm=0.; total_dm=0.
+    for k in sorted(keys):
+        i=nn(internal_used.get(k,0)); e=nn(external_used.get(k,0))
+        dm=fraction(dry_fraction[k])
+        by_ingredient[k]=i/(i+e) if i+e else None
+        internal_dm+=i*dm; total_dm+=(i+e)*dm
+    return dict(by_ingredient=by_ingredient,
+                internal_dm_fraction=internal_dm/total_dm if total_dm else None)
+
+
+def choose_plan(candidates, protected_budget):
+    """Rank enumerated, already-evaluated alternatives by economic NPV.
+    Each record supplies evaluation, incremental_capex, opportunity_pv,
+    and optional independent terminal PV (default zero). Do not add
+    projected avoided purchases twice when already reflected in cash flow.
+    Alternative plans are mutually exclusive, not additive quotes.
+    """
+    nn(protected_budget)
+    best=None
+    for p in candidates:
+        ev=p["evaluation"]; capex=nn(p["incremental_capex"])
+        if not ev["planning_pass"] or capex>protected_budget:
+            continue
+        value=ev["finance"]["npv"]-nn(p["opportunity_pv"])+nn(p.get("terminal_pv",0.))
+        if best is None or value>best["economic_npv"]:
+            best=dict(plan=p,economic_npv=value,spend_authorized=False)
+    return best
