@@ -53,18 +53,19 @@ def turnover_screen(opening, organic_additions, internal, existing_sales,
 def uniform_quote(quantity, count, lead, gap, scale, exponent, wait_per_30d,
                   term_discount, frequency_premium, inflation=0., treasury=0.,
                   treasury_weight=0., delivery_cost=0., financial_floor=None,
-                  willingness_cap=None):
+                  willingness_cap=None, reference_quantity=1000):
     """Quote only. All discounts apply once; floor/cap are total contract USD.
 
-    scale follows legacy reference_price: scale * quantity ** exponent.
+    scale is reference package price; reference_quantity=1000 matches
+    legacy mealworm reference_price. Set explicitly for other products.
     No automatic acceptance; evidence, stage, capacity and dated cash are
     checked elsewhere. Missing demand or floor fails closed.
     """
     _integer(quantity, 1); _integer(count, 1); _integer(lead); _integer(gap, 1)
     for x in (scale, exponent, wait_per_30d, term_discount, frequency_premium,
-              treasury, treasury_weight, delivery_cost):
+              treasury, treasury_weight, delivery_cost, reference_quantity):
         _nonnegative(x)
-    if scale <= 0 or exponent <= 0 or any(x > 1 for x in
+    if scale <= 0 or reference_quantity <= 0 or not 0 < exponent <= 1 or any(x > 1 for x in
             (wait_per_30d, term_discount, frequency_premium, treasury_weight)):
         raise ValueError("invalid commercial coefficients")
     if _number(inflation) <= -1:
@@ -76,7 +77,7 @@ def uniform_quote(quantity, count, lead, gap, scale, exponent, wait_per_30d,
     term = max(0., 1-term_discount*(count-1))
     freq = 1+frequency_premium*max(0., min(1., (30-gap)/25)) if count > 1 else 1
     index = ((1+inflation)/(1+treasury_weight*treasury))**(lead/365)
-    target = scale * quantity**exponent * index * wait * term * freq + delivery_cost
+    target = scale * (quantity/reference_quantity)**exponent * index * wait * term * freq + delivery_cost
     _nonnegative(target)
     per = max(Decimal(str(target)), Decimal(str(financial_floor or 0))/count)
     cents = int((per*100).to_integral_value(rounding=ROUND_CEILING))
