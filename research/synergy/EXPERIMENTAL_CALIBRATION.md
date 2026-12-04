@@ -2,6 +2,9 @@
 
 Extends NUTRIENT_NETWORK.md and ../ops-dashboard/mealworm_controls.py; does not replace either. Preserve cascade spending gates, breeder reserves, joint downside capacity and existing sales commitments. Distinguish Tenebrio molitor from earthworms and BSF; never transfer their biological rates.
 
+## Experiment selection (required before screening)
+Use [COEFFICIENT_GAPS.md](COEFFICIENT_GAPS.md) as the evidence-gap queue. Extract applicable research before assigning experimental treatments. Prioritize missing or weak coefficients by decision sensitivity, uncertainty and cost of information. Do not run arbitrary factorial experiments, repeat well-supported results without a transferability reason, or spend beyond the existing gates. The initial queue is provisional pending a full evidence and sensitivity audit.
+
 ## Screening design
 Use independent bins or blocks as experimental units, randomized within starting age/size, source lot and shelf/date blocks. Start with a matched standard-feed or standard-substrate control and 2–3 candidate treatments, four independent units per arm as a screening minimum (not a power guarantee). Keep dry input mass, moisture provision, density and environment comparable unless deliberately varied. Record assignment before measuring outcomes. Repeat promising treatments with new independent source lots; use pilot variance to size confirmatory experiments. Keep breeding and committed sales stock isolated. Record all failures, mortality and withdrawals; do not delete unsuccessful batches. A treatment effect on biomass is not automatically a treatment effect on reproduction.
 
