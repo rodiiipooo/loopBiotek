@@ -1,0 +1,53 @@
+{
+  "planning_only": true,
+  "production_defaults_authorized": false,
+  "currency": "USD",
+  "candidates": [
+    {
+      "id": "passive_greens_12_site",
+      "type": "moisture_feed",
+      "crop_candidates": [
+        "lettuce",
+        "chard",
+        "cabbage",
+        "turnip greens"
+      ],
+      "sites_per_module": 12,
+      "module_cost": 45,
+      "crop_days": 42,
+      "fresh_kg_per_site": 0.15,
+      "recovery": 0.8,
+      "seed_per_site": 1,
+      "seed_return_per_site": 0,
+      "shelf_days": 3,
+      "dry_fraction": 0.1,
+      "approved": false,
+      "basis": "Illustrative prior discussion, not verified BOM or crop-specific yield; seed and nutrient purchases still required; shelf life unvalidated."
+    },
+    {
+      "id": "duckweed_pilot",
+      "type": "protein_supplement",
+      "module_cost": null,
+      "crop_days": null,
+      "dry_kg_per_m2_day": null,
+      "approved": false,
+      "basis": "Require species-specific dry yield, drying cost, nutritional inclusion and safe water source."
+    },
+    {
+      "id": "grain_seed_closure",
+      "type": "dry_energy_feed",
+      "module_cost": null,
+      "crop_days": null,
+      "seed_return_per_site": null,
+      "approved": false,
+      "basis": "Mature grain/seed production, not sprouting. Verify land, harvest, milling and seed reserves."
+    },
+    {
+      "id": "frass_soil_loop",
+      "type": "nutrient_recovery",
+      "module_cost": null,
+      "approved": false,
+      "basis": "Element-specific treatment and availability; raw hydroponic route disabled."
+    }
+  ]
+}
