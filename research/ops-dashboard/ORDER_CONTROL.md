@@ -211,3 +211,8 @@ That checks: sellable heads fall as `g` rises; an order bigger than surplus is r
 ## Mealworm subscription research extension
 
 The legacy `worms` model is earthworm-based. Do not use its doubling time or breeder floors for Tenebrio molitor. See [mealworm evidence and subscription reconciliation](../evidence/MEALWORM_SUBSCRIPTION_RESEARCH.md) and `mealworm_controls.py` for species-specific, planning-only measurement, grade pricing, nutrient accounting, financial screens and dated residual-capacity utilities. Run `python3 research/ops-dashboard/test_mealworm_controls.py` from the repository root. The utility module requires externally validated harvest flows and approved comparable offers; it does not replace `accept_order`, authorize a quote or commit reservations. Full age-structured stochastic forecasting, calibration and transaction integration remain pending.
+
+
+## Growth-protected commissions (prepaid planning)
+
+See [GROWTH_COMMISSION.md](GROWTH_COMMISSION.md). The new gate requires dated protected growth pools, full-book released flows, downside resource/cost paths, and ring-fenced order funding. No fixed commission on gross price; no legacy gate or spend authority is changed.
