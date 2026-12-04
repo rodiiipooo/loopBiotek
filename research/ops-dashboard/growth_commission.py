@@ -73,7 +73,7 @@ def progressive_share_bps(prepaid_cents):
 def commission_gate(order, existing, targets, scenarios, horizon,
                     recovery_days, retained_cents, retained_bps,
                     refund_reserve_cents, upstream_floor_cents,
-                    evidence_approved=False, plan_approved=False):
+                    evidence_approved=False, plan_approved=False, lead_half_days=30):
     """Hard gate across ALL supplied downside paths, not independent quantiles.
 
     Existing and released are (day, SKU) -> nonoverlapping saleable flows.
@@ -93,6 +93,8 @@ def commission_gate(order, existing, targets, scenarios, horizon,
     return/opportunity and demand checks in upstream plan_approved.
     """
     candidate=order.deliveries()
+    if not uint(lead_half_days):
+        raise ValueError("positive lead half-days required")
     uint(horizon)
     if not uint(recovery_days):
         raise ValueError("positive post-delivery recovery horizon required")
@@ -163,9 +165,12 @@ def commission_gate(order, existing, targets, scenarios, horizon,
     eligible=not reasons
     maximum=max(0,min(caps)) if eligible else 0
     share=progressive_share_bps(p)
-    proposed=maximum*share//10000
+    base=maximum*share//10000
+    proposed=base*order.lead//(order.lead+lead_half_days)
     return dict(planning_pass=eligible,reasons=reasons,
                 maximum_commission_cents=maximum,proposed_commission_cents=proposed,
+                base_commission_cents=base,lead_half_days=lead_half_days,
+                order=order,lead_grid_review_required=True,
                 share_of_surplus_bps=share,retained_cash_cents=retained,
                 refund_reserve_cents=refund_reserve_cents,scenarios=diagnostics,
                 minimum_growth_path=floors,live_order_authorized=False,
@@ -185,3 +190,58 @@ def price_for_commission(fixed_cost_cents, refund_reserve_cents,
     base=fixed_cost_cents+refund_reserve_cents+commission_cents
     return max(base+retained_cents,
                (base*10000+9999-retained_bps)//(10000-retained_bps))
+
+
+def lead_commission_grid(rows, allowed_leads):
+    """Monotone payout ceiling for a COMPLETE family of interchangeable quotes.
+
+    rows: (Order, commission_gate result) for every configured allowed lead.
+    Hold SKU, quantity, delivery count, gap, pricing snapshot, existing book,
+    protected growth policy, and downside scenario methodology fixed. Recompute
+    all alternatives from the same inventory/cash snapshot; they are mutually
+    exclusive, never jointly reserved. Caller must supply the actual lead grid,
+    including ineligible rows; no missing or duplicate lead values permitted.
+
+    Economic maxima may be non-monotone (price discounts, bulk lot rounding).
+    For feasible rows, the suffix minimum of base commissions is the greatest
+    nondecreasing envelope under those bases. Multiply by the increasing
+    lead/(lead+half_days) factor and round DOWN. Thus earlier feasible leads
+    cannot pay more than later feasible leads, even with lower later prices.
+    Ties can occur at zero or due to cents rounding. Ineligible rows pay zero
+    and are not offers; they do not constrain feasible alternatives.
+    """
+    rows=list(rows)
+    allowed=list(allowed_leads)
+    if not allowed or any(not uint(d) for d in allowed) or len(set(allowed))!=len(allowed):
+        raise ValueError("unique positive allowed lead days required")
+    if sorted(o.lead for o,_ in rows)!=sorted(allowed):
+        raise ValueError("complete lead grid required")
+    first=rows[0][0]
+    family=(first.sku,first.quantity,first.count,first.gap)
+    half=rows[0][1]["lead_half_days"]
+    if not uint(half):
+        raise ValueError("positive lead half-days required")
+    for o,r in rows:
+        o.deliveries()
+        if (o.sku,o.quantity,o.count,o.gap)!=family:
+            raise ValueError("only first delivery lead may vary in quote family")
+        if r["order"]!=o or r["lead_half_days"]!=half:
+            raise ValueError("mismatched gate result or lead policy")
+        base=uint(r["base_commission_cents"])
+        cap=uint(r["maximum_commission_cents"])
+        local=uint(r["proposed_commission_cents"])
+        if base>cap or local!=base*o.lead//(o.lead+half):
+            raise ValueError("inconsistent commission gate result")
+        if r["planning_pass"] is not True and (base or cap or local):
+            raise ValueError("failed quotes cannot earn commission")
+    envelope=None
+    out={}
+    for o,r in sorted(rows,key=lambda row:row[0].lead,reverse=True):
+        payout=0
+        if r["planning_pass"] is True:
+            base=r["base_commission_cents"]
+            envelope=base if envelope is None else min(envelope,base)
+            payout=envelope*o.lead//(o.lead+half)
+        out[o.lead]=dict(r,grid_commission_cents=payout,
+                         lead_grid_review_required=False,payout_authorized=False)
+    return dict(sorted(out.items()))
