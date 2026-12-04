@@ -1,0 +1,27 @@
+# Small-batch experimental calibration (planning only)
+
+Extends NUTRIENT_NETWORK.md and ../ops-dashboard/mealworm_controls.py; does not replace either. Preserve cascade spending gates, breeder reserves, joint downside capacity and existing sales commitments. Distinguish Tenebrio molitor from earthworms and BSF; never transfer their biological rates.
+
+## Screening design
+Use independent bins or blocks as experimental units, randomized within starting age/size, source lot and shelf/date blocks. Start with a matched standard-feed or standard-substrate control and 2–3 candidate treatments, four independent units per arm as a screening minimum (not a power guarantee). Keep dry input mass, moisture provision, density and environment comparable unless deliberately varied. Record assignment before measuring outcomes. Repeat promising treatments with new independent source lots; use pilot variance to size confirmatory experiments. Keep breeding and committed sales stock isolated. Record all failures, mortality and withdrawals; do not delete unsuccessful batches. A treatment effect on biomass is not automatically a treatment effect on reproduction.
+
+## Batch records
+Record trial_id, unit_id, block_id, species, strain, stage, parent_batch_id, treatment_id, ingredient lot IDs, dry masses, initial live count and separated live biomass, time stamps, temperature, humidity, pH (method), moisture, electrical conductivity, feed offered and residual, recovered frass, deaths, grade distribution, harvest, treatment cost, labor and energy. Record assay method, basis, detection limits, nutrient concentration and uncertainty separately for feed, larvae, frass, substrate and fruit. Unknown values remain null. Frass can include uneaten feed and exuviae; record separation method. Do not infer feed consumption from bin weight loss or infer all missing dry mass as frass.
+
+## Outcomes
+Mealworms: survival, marketable count per initial larva, days to target grade, dry biomass gain, feed conversion (explicit moisture basis), recovered frass per unit feed and per bin-day, reproductive output in a separate trial. Fungi: marketable fresh harvest per initial dry substrate, days to first harvest and complete cycle, contamination/rejection rate, yield per occupied volume-day, spent substrate mass and composition. Algae: recovered dry biomass per working liter-day and kWh per recovered kg. Fish/quail: existing species-specific growth/egg outputs plus separately measured recoverable solids, composition and treatment losses.
+
+Report treatment minus control and treatment/control minus one where baseline positive; estimate uncertainty from independent units, not individual larvae within a bin. Report zero-output failed units in intention-to-treat productivity. Record time horizon; compare like windows. Use concentration × recovered dry mass to compute actual nutrient yield. Distinguish treatment effects on concentration, throughput, recovery and cycle duration. Do not multiply optimistic effects from separate studies as though jointly verified.
+
+## Network integration
+Keep dated batch ledgers, species-specific eligibility and recipient-specific nutrient recovery in nutrient_network.allocate. Elemental nutrient quantities are additive on dry basis; pH, EC, water retention and porosity must be measured, not mass averaged. Account for inventory, feed, harvest, respiration, rejected material and treatment losses; mass balance residuals are diagnostics, not available stock. Route-specific nutrient availability is not total elemental concentration. Track upstream lot identity and delays through downstream trials; randomize downstream units using independent upstream source lots. Estimate interaction effects only after screening; mixture fractions sum to one. Compare matched nutrient controls to distinguish ingredient-specific effects from nutrient amount.
+
+## Evidence promotion and economics
+Evidence stages: hypothesis, literature observation (species, basis, source, treatment), local screen, independent confirmation, operator-approved production parameter. Screen effects remain planning only. Before promotion require independent repeat, uncertainty bounds, safety and legal eligibility, validation at operational scale and operator approval. Do not enable unapproved waste routes; heat alone is not evidence of safety. Separate waste-derived research from commercial food/feed and exclude experimental output from firm deliveries. Use joint downside forecasts with current commitments and reserve floors; no price or spend authorization is changed here. Compare external cash costs and revenues against independent-production baseline; internal transfers are not additional cash revenue. Record proposed, deferred, rejected and confirmed hypotheses with reasons and dates so ideas are not orphaned.
+
+## Open integration work
+- Add species-specific dated inventories and response estimation to cascade graph; current earthworm assumptions are not Tenebrio assumptions.
+- Add equipment-specific algae configurations from vendor catalog, with installed power distinct from measured kWh and unknown quotes left null.
+- Connect local assay results and treatment effects to nutrient ledger and grade-specific dated capacity, after confirmation.
+- Resolve legacy pricing assumptions separately; this research must not reactivate percentage-of-competitor discount methods or change accepted contracts.
+- Keep potentially patentable formulations and unpublished technical mechanisms in private records, not this public repository.
