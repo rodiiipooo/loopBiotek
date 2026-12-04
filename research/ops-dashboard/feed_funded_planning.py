@@ -278,6 +278,8 @@ def price_floor(payment_days, weights, costs, annual_return, minimum_margin,
     for day,cost in costs:
         events[integer(day)][1]+=nn(cost)
     advance=events[0][0]
+    # Cleared advances, not owner cash, must cover incremental day-zero spend.
+    advance_min=max(advance_min,events[0][1])
     if available_cash<reserve or (advance_min>0 and advance==0):
         return None
     pv_factor=sum(w/(1+annual_return)**(day/365) for day,w in zip(payment_days,weights))
@@ -322,7 +324,8 @@ def evaluate_plan(order, scenarios, payment_days, weights, costs, target,
         cap=residual_capacity(s["released"],s["existing"],candidate)
         ok=(s["baseline_feasible"] is True and s["breeder_growth_ok"] is True
             and cap["feasible"] and s["feed"]["feasible"] is True
-            and s["crop_feasible"] is True and s["cash_stress_ok"] is True)
+            and s["crop_feasible"] is True and s.get("ration_feasible") is True
+            and s["cash_stress_ok"] is True)
         outcomes.append((s["weight"],ok))
     reliability=sum(w for w,ok in outcomes if ok)
     baseline_ok=all(s["baseline_feasible"] is True for s in scenarios if s["weight"]>0)
@@ -406,3 +409,21 @@ def choose_plan(candidates, protected_budget):
         if best is None or value>best["economic_npv"]:
             best=dict(plan=p,economic_npv=value,spend_authorized=False)
     return best
+
+def minimum_commitment(lead, steps):
+    """Monotone lead-day -> minimum total volume, configured by operator.
+    Steps are lower lead boundaries; the zero-day tier is mandatory.
+    This catalog policy is independent of the cash and capacity checks.
+    """
+    integer(lead)
+    if not steps or 0 not in steps:
+        raise ValueError("zero-day commitment tier required")
+    prev=0; result=0
+    for day,qty in sorted(steps.items()):
+        integer(day); integer(qty)
+        if qty<prev:
+            raise ValueError("commitments must be nondecreasing")
+        prev=qty
+        if day<=lead:
+            result=qty
+    return result
