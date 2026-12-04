@@ -435,7 +435,7 @@ def evaluate_prepaid_commission(order, scenarios, costs, prepaid_cents,
                                 recovery_days, retained_cents, retained_bps,
                                 refund_reserve_cents, opportunity_pv=0.,
                                 advance_min=40., minimum_volume=0,
-                                evidence_approved=False):
+                                evidence_approved=False, lead_half_days=30):
     """Compose the mealworm quote screen with the new hard commission gate.
 
     Only fully prepaid orders; supplied amount must match the approved quote.
@@ -481,5 +481,6 @@ def evaluate_prepaid_commission(order, scenarios, costs, prepaid_cents,
         evidence_approved=evidence_approved,
         plan_approved=quote["planning_pass"] and
                       quote["price"] is not None and
-                      round(quote["price"]*100)==prepaid_cents)
+                      round(quote["price"]*100)==prepaid_cents,
+        lead_half_days=lead_half_days)
     return dict(quote=quote, commission=result)
