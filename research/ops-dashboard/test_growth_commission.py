@@ -2,7 +2,7 @@
 import unittest
 from copy import deepcopy
 from growth_commission import (Order, GrowthTarget, commission_gate,
-                               price_for_commission, progressive_share_bps)
+                               price_for_commission, progressive_share_bps, lead_commission_grid)
 
 
 class GateTests(unittest.TestCase):
@@ -31,7 +31,8 @@ class GateTests(unittest.TestCase):
         r=self.run_gate()
         self.assertTrue(r["planning_pass"])
         self.assertEqual(r["maximum_commission_cents"],35000)
-        self.assertEqual(r["proposed_commission_cents"],10500)
+        self.assertEqual(r["base_commission_cents"],10500)
+        self.assertEqual(r["proposed_commission_cents"],656)
         self.assertFalse(r["payout_authorized"])
 
     def test_growth_breach_after_final_delivery(self):
@@ -98,6 +99,47 @@ class GateTests(unittest.TestCase):
         self.s["incremental_costs"][0]=4999
         with self.assertRaises(ValueError):
             quote()
+
+
+    def test_lead_grid_decreasing_price_cannot_reverse_payout(self):
+        rows=[]
+        for lead,price in [(2,100000),(4,80000),(6,70000)]:
+            o=Order("mealworm:large",100,3,lead,2,price)
+            h=lead+6
+            days=range(h+1)
+            s=deepcopy(self.s)
+            s.update(stock={d:{"breeders":200} for d in days},
+                     released=o.deliveries(),
+                     resource_ok={d:True for d in days},
+                     cash_floor_ok={d:True for d in days},
+                     incremental_costs={d:0 for d in days})
+            t={"breeders":GrowthTarget(100,100,{d:0 for d in days})}
+            r=self.run_gate(order=o,existing={},horizon=h,targets=t,
+                            scenarios=[s],upstream_floor_cents=20000)
+            self.assertTrue(r["planning_pass"])
+            rows.append((o,r))
+        out=lead_commission_grid(rows,[2,4,6])
+        values=[r["grid_commission_cents"] for r in out.values()]
+        self.assertLess(values[0],values[1])
+        self.assertLess(values[1],values[2])
+        for r in out.values():
+            self.assertLessEqual(r["grid_commission_cents"],r["proposed_commission_cents"])
+            self.assertFalse(r["payout_authorized"])
+        with self.assertRaises(ValueError):
+            lead_commission_grid(rows[:2],[2,4,6])
+
+    def test_later_feasible_zero_cap_forces_earlier_zero(self):
+        early=self.run_gate()
+        o=Order("mealworm:large",100,3,3,2,100000)
+        s=deepcopy(self.s)
+        s["released"]={**o.deliveries(),**self.existing}
+        s["released"][(3,"mealworm:large")]=120
+        s["released"][(7,"mealworm:large")]=130
+        late=self.run_gate(order=o,scenarios=[s],upstream_floor_cents=100000)
+        self.assertTrue(late["planning_pass"])
+        out=lead_commission_grid([(self.order,early),(o,late)],[2,3])
+        self.assertEqual(out[2]["grid_commission_cents"],0)
+        self.assertEqual(out[3]["grid_commission_cents"],0)
 
 
 if __name__=="__main__":
